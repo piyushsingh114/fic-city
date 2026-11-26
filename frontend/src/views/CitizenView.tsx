@@ -50,7 +50,19 @@ import {
   FileText,
   Truck,
   Layers,
-  ArrowLeft
+  ArrowLeft,
+  Zap,
+  Car,
+  Cloud,
+  Thermometer,
+  Flame,
+  Radio,
+  LifeBuoy,
+  PhoneForwarded,
+  Droplets,
+  Gavel,
+  GraduationCap,
+  Menu
 } from "lucide-react";
 import {
   Category,
@@ -80,7 +92,7 @@ import {
   checkNearbyDuplicates
 } from "../services/api";
 import mcdLogo from "../assets/mcd_logo.jpg";
-import delhiBanner from "../assets/delhi_qutub_banner.jpg";
+import delhiMonumentsBanner from "../assets/delhi_monuments_banner.jpg";
 
 interface CitizenViewProps {
   language: "en" | "hi";
@@ -95,15 +107,14 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
   selectedComplaintId,
   onClearSelectedComplaint
 }) => {
-  const [activeTab, setActiveTab] = useState<"home" | "report" | "my_tickets" | "near_me" | "notifications" | "ward">("home");
+  const [activeTab, setActiveTab] = useState<"home" | "report" | "my_tickets" | "near_me" | "notifications" | "ward" | "other">("home");
   const [categories, setCategories] = useState<Category[]>([]);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [wards, setWards] = useState<Ward[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [notifications, setNotifications] = useState<CivicNotification[]>([]);
-  const [selectedFacilityCategory, setSelectedFacilityCategory] = useState<string>("ALL");
-  const [expandedFacilityId, setExpandedFacilityId] = useState<string | null>(null);
+  const [expandedFacilityCategory, setExpandedFacilityCategory] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Detail Modal
@@ -222,11 +233,11 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
         }
       }, 150);
     } catch (err: any) {
-      console.warn("Camera fallback to native input:", err);
+      console.warn("Direct camera fallback:", err);
       if (nativeCameraInputRef.current) {
         nativeCameraInputRef.current.click();
       } else {
-        alert("Camera access denied or unavailable. You can choose a photo from your gallery.");
+        alert("Camera permission not granted. You can select a photo from gallery.");
       }
     }
   };
@@ -251,13 +262,13 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
     // Draw video frame
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    // Superimpose Official MCD Civic Geo-stamp & Timestamp Watermark
+    // Official MCD Civic Geo-stamp & Timestamp Watermark
     ctx.fillStyle = "rgba(0, 85, 170, 0.88)";
     ctx.fillRect(0, canvas.height - 46, canvas.width, 46);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 13px sans-serif";
-    ctx.fillText(`📍 MCD 311 • Fic City Geo-Stamped • Lat: ${latitude.toFixed(4)}, Lng: ${longitude.toFixed(4)}`, 12, canvas.height - 26);
+    ctx.fillText(`📍 MCD 311 • Lat: ${latitude.toFixed(4)}, Lng: ${longitude.toFixed(4)}`, 12, canvas.height - 26);
     ctx.font = "11px monospace";
     ctx.fillStyle = "#FDE047";
     ctx.fillText(`📅 Captured: ${new Date().toLocaleString()} (Verified Proof)`, 12, canvas.height - 10);
@@ -270,7 +281,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
   // Live Geolocation
   const handleDetectLiveLocation = () => {
     if (!navigator.geolocation) {
-      setLocationError("Geolocation is not supported by your browser. Pick a Quick Ward preset.");
+      setLocationError("Geolocation is not supported by your browser.");
       return;
     }
 
@@ -309,23 +320,13 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
       (err) => {
         setIsLocating(false);
         if (err.code === err.PERMISSION_DENIED) {
-          setLocationError("GPS permission denied. Please allow location in browser settings or choose a preset.");
+          setLocationError("Location permission denied. Please allow in browser settings or choose a preset.");
         } else {
-          setLocationError("Unable to fetch GPS. You can choose a quick ward preset or type manually.");
+          setLocationError("Unable to fetch GPS. You can type address manually.");
         }
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
-  };
-
-  const applyWardPreset = (name: string, lat: number, lng: number, addr: string) => {
-    setLatitude(lat);
-    setLongitude(lng);
-    setAccuracyMeters(5);
-    setAddress(addr);
-    setLocationError(null);
-    setLocationSuccess(`Ward applied: ${name} (GPS locked ±5m)!`);
-    setTimeout(() => setLocationSuccess(null), 3500);
   };
 
   const handleRecordVoice = () => {
@@ -365,7 +366,6 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
 
       setSubmittedTicket(newTicket);
       setComplaints((prev) => [newTicket, ...prev]);
-      // Reset form
       setSelectedCatId("");
       setTitle("");
       setDescription("");
@@ -411,99 +411,13 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
     }
   };
 
-  const handleToggleFollow = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      const updated = await toggleFollowComplaint(id);
-      setComplaints((prev) => prev.map((c) => (c.id === id ? updated : c)));
-      if (activeDetailTicket?.id === id) setActiveDetailTicket(updated);
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleFeedbackSubmit = async (complaintId: string) => {
-    try {
-      const updated = await submitFeedback(complaintId, rating, feedbackText);
-      setComplaints((prev) => prev.map((c) => (c.id === complaintId ? updated : c)));
-      setActiveDetailTicket(updated);
-      setFeedbackText("");
-      alert(language === "hi" ? "आपकी रेटिंग दर्ज कर ली गई है!" : "Feedback submitted successfully!");
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleReopen = async (complaintId: string) => {
-    if (!reopenReason.trim()) {
-      alert("Please state why resolution was unsatisfactory.");
-      return;
-    }
-    try {
-      const updated = await reopenComplaint(complaintId, reopenReason);
-      setComplaints((prev) => prev.map((c) => (c.id === complaintId ? updated : c)));
-      setActiveDetailTicket(updated);
-      setReopenReason("");
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleEscalate = async (complaintId: string) => {
-    try {
-      const updated = await escalateComplaint(complaintId, "Citizen requested urgent supervisor escalation");
-      setComplaints((prev) => prev.map((c) => (c.id === complaintId ? updated : c)));
-      setActiveDetailTicket(updated);
-      alert(language === "hi" ? "शिकायत उच्च अधिकारी को एस्केलेट कर दी गई है!" : "Complaint escalated to Zonal Commissioner!");
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const handleAddComment = async (complaintId: string) => {
-    if (!commentInput.trim()) return;
-    try {
-      await addComment(complaintId, commentInput, "Citizen");
-      const updated = { ...activeDetailTicket! };
-      updated.comments.push({
-        id: `comm-${Date.now()}`,
-        user: "Citizen",
-        text: commentInput,
-        timestamp: new Date().toISOString()
-      });
-      setActiveDetailTicket(updated);
-      setCommentInput("");
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  // Category Icon mapper
-  const getCategoryIcon = (code: string) => {
-    switch (code) {
-      case "GARBAGE": return <Trash2 className="w-5 h-5 text-amber-600" />;
-      case "POTHOLE": return <Hammer className="w-5 h-5 text-orange-600" />;
-      case "STREETLIGHT": return <Lightbulb className="w-5 h-5 text-yellow-600" />;
-      case "DRAINAGE": return <Waves className="w-5 h-5 text-blue-600" />;
-      case "WATERLOG": return <CloudRain className="w-5 h-5 text-sky-600" />;
-      case "ANIMALS": return <Dog className="w-5 h-5 text-emerald-600" />;
-      case "ENCROACHMENT": return <ShieldAlert className="w-5 h-5 text-rose-600" />;
-      case "PARKS": return <Trees className="w-5 h-5 text-green-600" />;
-      case "TOILETS": return <Bath className="w-5 h-5 text-indigo-600" />;
-      case "DEAD_ANIMAL": return <Skull className="w-5 h-5 text-purple-600" />;
-      case "AIR_POLLUTION": return <Wind className="w-5 h-5 text-teal-600" />;
-      default: return <HelpCircle className="w-5 h-5 text-slate-600" />;
-    }
-  };
-
-  // Complaint stats for Donut Chart (Screen 2)
+  // Complaint stats for Donut Chart
   const totalComplaintsCount = complaints.length;
   const resolvedCount = complaints.filter((c) => c.status === "RESOLVED").length;
   const pendingCount = complaints.filter((c) => c.status !== "RESOLVED").length;
   const resolutionPct = totalComplaintsCount > 0 ? Math.round((resolvedCount / totalComplaintsCount) * 100) : 0;
   const unreadNotifsCount = notifications.filter((n) => !n.is_read).length;
 
-  // Filtered lists
   const filteredComplaints = complaints.filter((c) => {
     const matchesStatus = statusFilter === "ALL" || c.status === statusFilter;
     const matchesSearch =
@@ -513,32 +427,21 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
     return matchesStatus && matchesSearch;
   });
 
-  // What's Near Me facility categories list (Matching Screen 3 in App Store screenshot)
-  const nearMeCategories = [
-    { id: "SHOPPING", name: "Shopping Center", icon: <ShoppingBag className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "POLICE", name: "Police Station", icon: <Shield className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "SPORT", name: "Sport Complex", icon: <Dumbbell className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "SWIMMING", name: "Swimming Pool", icon: <Waves className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "MONUMENTS", name: "Monuments", icon: <Landmark className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "GYM", name: "Gym", icon: <Dumbbell className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "GOLF", name: "Golf Course", icon: <Compass className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "BARATGHAR", name: "Baratghar (Community Hall)", icon: <Building className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "ATM", name: "ATM", icon: <Building className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "SCHOOLS", name: "Schools", icon: <School className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "COURT", name: "Court / Zonal Office", icon: <Landmark className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "TOILETS", name: "Public Toilets", icon: <Bath className="w-5 h-5 text-[#0072CE]" /> },
-    { id: "HOSPITAL", name: "Hospitals & Dispensaries", icon: <Hospital className="w-5 h-5 text-[#0072CE]" /> }
-  ];
-
   return (
-    <div className="flex flex-col min-h-screen bg-[#F0F4F8] pb-24 md:pb-10 font-sans">
-      {/* Top App Status Header (Gov style) */}
-      <div className="bg-[#0072CE] text-white px-4 py-3 shadow-sm flex items-center justify-between">
+    <div className="flex flex-col min-h-screen bg-[#F4F7FB] relative pb-24 md:pb-10 font-sans selection:bg-[#0072CE] selection:text-white">
+      {/* Subtle authentic MCD Emblem watermark background (Just like the real MCD app screenshots) */}
+      <div
+        className="fixed inset-0 pointer-events-none opacity-[0.035] bg-center bg-no-repeat bg-contain z-0"
+        style={{ backgroundImage: `url(${mcdLogo})` }}
+      />
+
+      {/* Top App Bar */}
+      <div className="bg-[#0072CE] text-white px-4 py-3 shadow-xs flex items-center justify-between sticky top-16 z-30">
         <div className="flex items-center gap-2.5">
           {activeTab !== "home" && (
             <button
               onClick={() => setActiveTab("home")}
-              className="p-1.5 -ml-1 rounded-full hover:bg-white/10 active:scale-95 transition-all"
+              className="p-1 -ml-1 rounded-full hover:bg-white/10 active:scale-95 transition-all"
             >
               <ArrowLeft className="w-5 h-5 text-white" />
             </button>
@@ -546,7 +449,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
           <img
             src={mcdLogo}
             alt="MCD Emblem"
-            className="w-8 h-8 rounded-full bg-white p-0.5 border border-amber-300 object-contain shadow-xs"
+            className="w-8 h-8 rounded-full bg-white p-0.5 border border-amber-300 object-contain shadow-xs shrink-0"
           />
           <div>
             <h1 className="text-sm font-black leading-tight flex items-center gap-1.5">
@@ -561,54 +464,49 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setActiveTab("notifications")}
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 relative"
-            title="Notifications"
-          >
-            <Bell className="w-4 h-4 text-white" />
-            {unreadNotifsCount > 0 && (
-              <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-[#0072CE]" />
-            )}
-          </button>
-        </div>
+        <button
+          onClick={() => setActiveTab("notifications")}
+          className="p-2 rounded-full bg-white/10 hover:bg-white/20 relative"
+          title="Notifications"
+        >
+          <Bell className="w-4 h-4 text-white" />
+          {unreadNotifsCount > 0 && (
+            <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-amber-400 rounded-full ring-2 ring-[#0072CE]" />
+          )}
+        </button>
       </div>
 
-      {/* Main Screen Content */}
-      <div className="max-w-md mx-auto w-full px-3 py-3 space-y-4 flex-1">
-        
-        {/* ================= SCREEN 2: HOME SCREEN (MCD 311 APP DASHBOARD) ================= */}
+      {/* Main App Content Area */}
+      <div className="max-w-md mx-auto w-full px-3 py-3 space-y-4 flex-1 relative z-10">
+
+        {/* ================= 1. HOME SCREEN (EXACT MATCH TO MCD 311 APP SCREENSHOTS) ================= */}
         {activeTab === "home" && (
-          <div className="space-y-3.5 animate-in fade-in duration-200">
-            {/* Top Delhi Landmark Banner Card (Red Fort / Qutub Minar skyline) */}
-            <div className="relative rounded-2xl overflow-hidden shadow-sm border border-slate-200 bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-600 h-36">
+          <div className="space-y-4 animate-in fade-in duration-200">
+            {/* Top Delhi Monument Banner (Clean, real photo, NO dark text overlay - exactly as in screenshot 7cae6b5e.jpg) */}
+            <div className="rounded-2xl overflow-hidden shadow-sm border border-slate-200/90 bg-white">
               <img
-                src={delhiBanner}
-                alt="Delhi Heritage"
-                className="w-full h-full object-cover object-center mix-blend-overlay opacity-90"
+                src={delhiMonumentsBanner}
+                alt="Delhi Heritage: Qutub Minar, Birla Mandir, Lotus Temple, Red Fort"
+                className="w-full h-auto object-cover block"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent flex flex-col justify-end p-3 text-white">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                  Mera MCD 311 At Your Fingertips
-                </span>
-                <h2 className="text-sm font-black leading-tight">
-                  Clean, Green & Smart Delhi
-                </h2>
-                <p className="text-[10px] text-blue-100">
-                  Direct civic grievance redressal for Karol Bagh Zone
-                </p>
+
+              {/* Blue Live Weather Bar directly underneath the image banner */}
+              <div className="bg-gradient-to-r from-[#1976D2] via-[#0072CE] to-[#0288D1] text-white px-4 py-2.5 flex items-center justify-between">
+                <span className="text-xs font-bold tracking-wide">Live Weather</span>
+                <div className="flex items-center gap-1.5 text-xs font-bold">
+                  <span className="font-mono text-sm tracking-tighter">≡</span>
+                  <span>18.20°C</span>
+                </div>
               </div>
             </div>
 
-            {/* Complaint Chart Card (Exact replication of Screen 2 in screenshot) */}
+            {/* Complaint Chart Card (Donut Chart exactly like Screen 2) */}
             <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90">
-              <h3 className="text-xs font-black text-slate-800 mb-3 uppercase tracking-wide">
+              <h3 className="text-xs font-black text-[#1A365D] mb-3 uppercase tracking-wide">
                 Complaint Chart
               </h3>
 
               <div className="flex items-center justify-between gap-4">
-                {/* Left: Stats breakdown */}
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
@@ -630,10 +528,9 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                   </div>
                 </div>
 
-                {/* Right: SVG Donut Chart exactly like MCD 311 screenshot */}
+                {/* SVG Donut Chart with clean center */}
                 <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
                   <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                    {/* Background grey ring */}
                     <path
                       className="text-slate-200"
                       strokeWidth="4"
@@ -641,7 +538,6 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                       fill="none"
                       d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                     />
-                    {/* Resolved green ring */}
                     <path
                       className="text-emerald-500"
                       strokeDasharray={`${resolutionPct}, 100`}
@@ -651,7 +547,6 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                       fill="none"
                       d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                     />
-                    {/* Pending amber ring */}
                     <path
                       className="text-amber-400"
                       strokeDasharray={`${100 - resolutionPct}, 100`}
@@ -675,181 +570,411 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
               </div>
             </div>
 
-            {/* MCD Services Section (Exact 3-column Grid from Screen 2 in screenshot) */}
-            <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <h3 className="text-xs font-black text-slate-800 uppercase tracking-wide">
-                  MCD Services
-                </h3>
-                <span className="text-[10px] text-[#0072CE] font-bold">
-                  All 13 Categories
-                </span>
-              </div>
+            {/* ================= MCD SERVICES SECTION (Exact 3-col cards matching screenshot 7cae6b5e.jpg & 11a8fac8.jpg) ================= */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-black text-[#1A365D] text-center tracking-wide">
+                MCD Services
+              </h3>
 
-              {/* 3x3 Service Grid with Authentic MCD App Icons */}
-              <div className="grid grid-cols-3 gap-3 pt-1">
-                {/* 1. MCD Portal / Ward Info */}
-                <button
+              <div className="grid grid-cols-3 gap-3">
+                {/* 1. MCD */}
+                <div
                   onClick={() => setActiveTab("ward")}
-                  className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-100 hover:border-blue-300 hover:bg-blue-50/40 transition-all text-center active:scale-95 group shadow-xs"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
-                    <Building className="w-6 h-6 text-[#0072CE]" />
+                  <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <User className="w-6 h-6 text-[#0072CE]" />
                   </div>
-                  <span className="text-[11px] font-black text-slate-800 leading-tight">
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
                     MCD
                   </span>
-                  <span className="text-[9px] text-slate-400">Ward Info</span>
-                </button>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
 
                 {/* 2. Complaints */}
-                <button
+                <div
                   onClick={() => setActiveTab("report")}
-                  className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-100 hover:border-blue-300 hover:bg-blue-50/40 transition-all text-center active:scale-95 group shadow-xs"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
-                    <FileText className="w-6 h-6 text-amber-600" />
+                  <div className="w-12 h-12 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <MessageSquare className="w-6 h-6 text-rose-500" />
                   </div>
-                  <span className="text-[11px] font-black text-slate-800 leading-tight">
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
                     Complaints
                   </span>
-                  <span className="text-[9px] text-slate-400">Raise Issue</span>
-                </button>
-
-                {/* 3. Air Pollution Complaint */}
-                <button
-                  onClick={() => {
-                    const airCat = categories.find((c) => c.code === "AIR_POLLUTION");
-                    if (airCat) setSelectedCatId(airCat.id);
-                    setActiveTab("report");
-                  }}
-                  className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-100 hover:border-blue-300 hover:bg-blue-50/40 transition-all text-center active:scale-95 group shadow-xs"
-                >
-                  <div className="w-12 h-12 rounded-xl bg-teal-50 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
-                    <Wind className="w-6 h-6 text-teal-600" />
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
                   </div>
-                  <span className="text-[11px] font-black text-slate-800 leading-tight">
-                    Air Pollution
-                  </span>
-                  <span className="text-[9px] text-slate-400">Dust & Smog</span>
-                </button>
+                </div>
 
-                {/* 4. What's Near Me */}
-                <button
+                {/* 3. Electric Vehicle Charging Station */}
+                <div
                   onClick={() => setActiveTab("near_me")}
-                  className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-100 hover:border-blue-300 hover:bg-blue-50/40 transition-all text-center active:scale-95 group shadow-xs"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
-                    <Compass className="w-6 h-6 text-indigo-600" />
+                  <div className="w-12 h-12 rounded-xl bg-teal-50 border border-teal-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <Zap className="w-6 h-6 text-teal-600" />
                   </div>
-                  <span className="text-[11px] font-black text-slate-800 leading-tight">
-                    What's Near Me
+                  <span className="text-[10px] font-bold text-slate-800 leading-tight">
+                    Electric Vehicle Charging Station
                   </span>
-                  <span className="text-[9px] text-slate-400">Civic Radar</span>
-                </button>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
 
-                {/* 5. Sanitation / Dhalao */}
-                <button
+                {/* 4. Gift of Tree */}
+                <div
+                  onClick={() => {
+                    alert("MCD Gift of Tree: Request sapling plantation or park adoption in Ward 64.");
+                  }}
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <Trees className="w-6 h-6 text-emerald-600" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                    Gift of Tree
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
+
+                {/* 5. Vehicle Towing */}
+                <div
+                  onClick={() => {
+                    alert("Vehicle Towing: Check towed vehicles or unauthorized parking clearance status in Karol Bagh.");
+                  }}
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <Car className="w-6 h-6 text-amber-600" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                    Vehicle Towing
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
+
+                {/* 6. FAQs */}
+                <div
+                  onClick={() => {
+                    if (onOpenBot) onOpenBot();
+                    else alert("FAQs: 24/7 AI Civic Redressal Assistant & Guidelines.");
+                  }}
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <HelpCircle className="w-6 h-6 text-purple-600" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                    FAQs
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
+
+                {/* 7. Connect With Us */}
+                <div
+                  onClick={() => {
+                    window.location.href = "tel:155304";
+                  }}
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <PhoneForwarded className="w-6 h-6 text-[#0072CE]" />
+                  </div>
+                  <span className="text-[11px] font-bold text-slate-800 leading-tight">
+                    Connect With Us
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
+
+                {/* 8. Bulk Waste Generator */}
+                <div
                   onClick={() => {
                     const garbCat = categories.find((c) => c.code === "GARBAGE");
                     if (garbCat) setSelectedCatId(garbCat.id);
                     setActiveTab("report");
                   }}
-                  className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-100 hover:border-blue-300 hover:bg-blue-50/40 transition-all text-center active:scale-95 group shadow-xs"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
-                    <Truck className="w-6 h-6 text-emerald-600" />
+                  <div className="w-12 h-12 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <Truck className="w-6 h-6 text-orange-600" />
                   </div>
-                  <span className="text-[11px] font-black text-slate-800 leading-tight">
-                    Sanitation
+                  <span className="text-[10px] font-bold text-slate-800 leading-tight">
+                    Bulk Waste Generator
                   </span>
-                  <span className="text-[9px] text-slate-400">Dhalao / Dump</span>
-                </button>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
 
-                {/* 6. Streetlight & Potholes */}
-                <button
+                {/* 9. Irrigation & Flood Control */}
+                <div
                   onClick={() => {
-                    const potholeCat = categories.find((c) => c.code === "POTHOLE");
-                    if (potholeCat) setSelectedCatId(potholeCat.id);
+                    const waterCat = categories.find((c) => c.code === "WATERLOG");
+                    if (waterCat) setSelectedCatId(waterCat.id);
                     setActiveTab("report");
                   }}
-                  className="flex flex-col items-center justify-center p-2.5 rounded-xl border border-slate-100 hover:border-blue-300 hover:bg-blue-50/40 transition-all text-center active:scale-95 group shadow-xs"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
                 >
-                  <div className="w-12 h-12 rounded-xl bg-orange-50 flex items-center justify-center mb-1.5 group-hover:scale-105 transition-transform">
-                    <Hammer className="w-6 h-6 text-orange-600" />
+                  <div className="w-12 h-12 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <Waves className="w-6 h-6 text-cyan-600" />
                   </div>
-                  <span className="text-[11px] font-black text-slate-800 leading-tight">
-                    Roads & Light
+                  <span className="text-[10px] font-bold text-slate-800 leading-tight">
+                    Irrigation & Flood Control
                   </span>
-                  <span className="text-[9px] text-slate-400">PWD / Repairs</span>
-                </button>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
+
+                {/* 10. Civil Defence Control Room */}
+                <div
+                  onClick={() => {
+                    alert("Civil Defence Control Room: 011-23860533 (Disaster response)");
+                  }}
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <ShieldAlert className="w-6 h-6 text-red-600" />
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-800 leading-tight">
+                    Civil Defence Control Room
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
+
+                {/* 11. Society for Prevention of Cruelty to Animals */}
+                <div
+                  onClick={() => {
+                    const animalCat = categories.find((c) => c.code === "ANIMALS");
+                    if (animalCat) setSelectedCatId(animalCat.id);
+                    setActiveTab("report");
+                  }}
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <Dog className="w-6 h-6 text-amber-700" />
+                  </div>
+                  <span className="text-[9px] font-bold text-slate-800 leading-tight">
+                    Prevention of Cruelty to Animals
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
+
+                {/* 12. Delhi Disaster Management Authority */}
+                <div
+                  onClick={() => {
+                    alert("DDMA Control Room: 1077 (24x7 Emergency Line)");
+                  }}
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 cursor-pointer hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <Flame className="w-6 h-6 text-orange-600" />
+                  </div>
+                  <span className="text-[9px] font-bold text-slate-800 leading-tight">
+                    Delhi Disaster Management
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Recent Ward Complaints Feed */}
-            <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/90 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="text-xs font-black text-slate-800">
-                    Active Complaints (Karol Bagh)
-                  </h4>
-                  <p className="text-[10px] text-slate-400">
-                    Tap to view timeline or upvote
-                  </p>
+            {/* ================= WHAT'S NEAR ME SECTION (Exact 2-col cards from screenshot 11a8fac8.jpg) ================= */}
+            <div className="space-y-3 pt-2">
+              <div
+                onClick={() => setActiveTab("near_me")}
+                className="flex items-center justify-between cursor-pointer"
+              >
+                <h3 className="text-sm font-black text-[#1A365D] tracking-wide">
+                  What's Near Me
+                </h3>
+                <div className="w-6 h-6 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </div>
-                <button
-                  onClick={() => setActiveTab("my_tickets")}
-                  className="text-[11px] font-bold text-[#0072CE] hover:underline"
-                >
-                  View All
-                </button>
               </div>
 
-              <div className="space-y-2.5">
-                {complaints.slice(0, 3).map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => setActiveDetailTicket(item)}
-                    className="p-3 rounded-xl border border-slate-100 hover:border-blue-300 hover:bg-slate-50 cursor-pointer transition-all flex items-center justify-between gap-2.5 shadow-2xs"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-10 h-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-                        {getCategoryIcon(item.category_id)}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-mono font-bold text-[#0072CE]">
-                            {item.complaint_number}
-                          </span>
-                          <span className={`text-[8px] font-bold px-1.5 py-0.2 rounded-full ${
-                            item.status === "RESOLVED"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-amber-100 text-amber-800"
-                          }`}>
-                            {item.status}
-                          </span>
-                        </div>
-                        <h5 className="text-xs font-bold text-slate-800 line-clamp-1">
-                          {item.title}
-                        </h5>
-                        <p className="text-[10px] text-slate-400 line-clamp-1">
-                          {item.address}
-                        </p>
-                      </div>
-                    </div>
-
-                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+              <div className="grid grid-cols-2 gap-3">
+                {/* Shopping Center */}
+                <div
+                  onClick={() => setActiveTab("near_me")}
+                  className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-2.5 cursor-pointer hover:border-blue-300 transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center shrink-0">
+                    <ShoppingBag className="w-5 h-5 text-red-500" />
                   </div>
-                ))}
+                  <span className="text-xs font-bold text-slate-800 leading-tight">
+                    Shopping Center
+                  </span>
+                </div>
+
+                {/* Police Station */}
+                <div
+                  onClick={() => setActiveTab("near_me")}
+                  className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-2.5 cursor-pointer hover:border-blue-300 transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center shrink-0">
+                    <Shield className="w-5 h-5 text-[#0072CE]" />
+                  </div>
+                  <span className="text-xs font-bold text-slate-800 leading-tight">
+                    Police Station
+                  </span>
+                </div>
+
+                {/* Court */}
+                <div
+                  onClick={() => setActiveTab("near_me")}
+                  className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-2.5 cursor-pointer hover:border-blue-300 transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center shrink-0">
+                    <Gavel className="w-5 h-5 text-amber-700" />
+                  </div>
+                  <span className="text-xs font-bold text-slate-800 leading-tight">
+                    Court
+                  </span>
+                </div>
+
+                {/* Colleges */}
+                <div
+                  onClick={() => setActiveTab("near_me")}
+                  className="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-2.5 cursor-pointer hover:border-blue-300 transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+                    <GraduationCap className="w-5 h-5 text-indigo-600" />
+                  </div>
+                  <span className="text-xs font-bold text-slate-800 leading-tight">
+                    Colleges
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* ================= HELPLINE SECTION (Exact 3-col cards from screenshot 605decdb.jpg) ================= */}
+            <div className="space-y-3 pt-2">
+              <h3 className="text-sm font-black text-[#1A365D] text-center tracking-wide">
+                Helpline
+              </h3>
+
+              <div className="grid grid-cols-3 gap-3">
+                {/* MCD Call Center */}
+                <a
+                  href="tel:155304"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <PhoneCall className="w-6 h-6 text-[#0072CE]" />
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-800 leading-tight">
+                    MCD Call Center
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </a>
+
+                {/* Anti Corruption */}
+                <a
+                  href="tel:1064"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <ShieldAlert className="w-6 h-6 text-emerald-600" />
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-800 leading-tight">
+                    Anti Corruption
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </a>
+
+                {/* Fire */}
+                <a
+                  href="tel:101"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-red-50 border border-red-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <Flame className="w-6 h-6 text-red-600" />
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-800 leading-tight">
+                    Fire (101)
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </a>
+
+                {/* Police */}
+                <a
+                  href="tel:112"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <Shield className="w-6 h-6 text-sky-700" />
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-800 leading-tight">
+                    Police (112)
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </a>
+
+                {/* Ambulance */}
+                <a
+                  href="tel:102"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <AlertTriangle className="w-6 h-6 text-rose-600" />
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-800 leading-tight">
+                    Ambulance (102)
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </a>
+
+                {/* Control Room (H.Q.) Civic Centre */}
+                <a
+                  href="tel:01123220010"
+                  className="bg-white rounded-2xl p-3 shadow-xs border border-slate-200/80 flex flex-col items-center justify-between text-center relative pb-5 hover:shadow-md transition-all group"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center mb-1 group-hover:scale-105 transition-transform">
+                    <Radio className="w-6 h-6 text-indigo-600" />
+                  </div>
+                  <span className="text-[9px] font-bold text-slate-800 leading-tight">
+                    Control Room Civic Centre
+                  </span>
+                  <div className="absolute -bottom-2 w-5 h-5 rounded-full bg-[#0072CE] text-white flex items-center justify-center shadow-xs">
+                    <ChevronRight className="w-3 h-3 text-white" />
+                  </div>
+                </a>
               </div>
             </div>
           </div>
         )}
 
-        {/* ================= SCREEN 3: WHAT'S NEAR ME (Exact match to 3rd screenshot) ================= */}
+        {/* ================= 2. WHAT'S NEAR ME RADAR SCREEN ================= */}
         {activeTab === "near_me" && (
           <div className="space-y-3 animate-in fade-in duration-200">
-            {/* Top screen header */}
             <div className="flex items-center justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
               <div className="flex items-center gap-2">
                 <button
@@ -867,103 +992,46 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
               </span>
             </div>
 
-            {/* Vertical list of facilities with blue circular icons (Matching App Store screenshot) */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden">
-              {nearMeCategories.map((cat) => {
-                const isExpanded = expandedFacilityId === cat.id;
-                const matchedFacilities = facilities.filter(
-                  (f) =>
-                    f.type === cat.id ||
-                    (cat.id === "SHOPPING" && f.type === "ATM") ||
-                    (cat.id === "SPORT" && f.type === "PARK") ||
-                    (cat.id === "MONUMENTS" && f.type === "PARK") ||
-                    (cat.id === "BARATGHAR" && f.type === "SCHOOL")
-                );
-
-                return (
-                  <div key={cat.id} className="transition-colors">
-                    <button
-                      onClick={() => setExpandedFacilityId(isExpanded ? null : cat.id)}
-                      className="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-slate-50/80 active:bg-blue-50/50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0 shadow-xs">
-                          {cat.icon}
-                        </div>
-                        <span className="text-xs font-bold text-slate-800">
-                          {cat.name}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 text-slate-400">
-                        <span className="text-[10px] font-bold text-blue-600">
-                          {matchedFacilities.length > 0 ? `${matchedFacilities.length} nearby` : "View"}
-                        </span>
-                        <ChevronRight className={`w-4 h-4 transition-transform ${isExpanded ? "rotate-90 text-[#0072CE]" : ""}`} />
-                      </div>
-                    </button>
-
-                    {/* Expanded details */}
-                    {isExpanded && (
-                      <div className="bg-slate-50/90 px-4 py-3 border-t border-slate-100 space-y-2.5">
-                        {matchedFacilities.length === 0 ? (
-                          <p className="text-xs text-slate-500 py-1">
-                            No listed facilities within immediate 1 km. Search expanded radius.
-                          </p>
-                        ) : (
-                          matchedFacilities.map((fac) => (
-                            <div
-                              key={fac.id}
-                              className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs space-y-1.5"
-                            >
-                              <div className="flex items-start justify-between">
-                                <h5 className="text-xs font-bold text-slate-900">
-                                  {fac.name}
-                                </h5>
-                                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded-md">
-                                  {fac.distance_km} km
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-slate-500 flex items-center gap-1">
-                                <MapPin className="w-3 h-3 text-rose-500 shrink-0" />
-                                <span>{fac.address}</span>
-                              </p>
-                              <div className="flex items-center justify-between pt-1 text-xs">
-                                {fac.phone && (
-                                  <a
-                                    href={`tel:${fac.phone}`}
-                                    className="text-[#0072CE] font-bold flex items-center gap-1"
-                                  >
-                                    <PhoneCall className="w-3 h-3" />
-                                    <span>Call</span>
-                                  </a>
-                                )}
-                                <a
-                                  href={`https://maps.google.com/?q=${fac.latitude},${fac.longitude}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="ml-auto px-2.5 py-1 rounded-lg bg-[#0072CE] text-white font-bold text-[10px] flex items-center gap-1"
-                                >
-                                  <Navigation className="w-3 h-3 text-white" />
-                                  <span>Directions</span>
-                                </a>
-                              </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    )}
+              {facilities.map((fac) => (
+                <div key={fac.id} className="p-3.5 flex items-start justify-between gap-3 hover:bg-slate-50 transition-colors">
+                  <div className="flex items-start gap-2.5">
+                    <div className="w-9 h-9 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center shrink-0">
+                      <Compass className="w-4 h-4 text-[#0072CE]" />
+                    </div>
+                    <div>
+                      <h5 className="text-xs font-bold text-slate-800">{fac.name}</h5>
+                      <span className="text-[10px] font-bold text-[#0072CE] uppercase">{fac.type}</span>
+                      <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                        <MapPin className="w-3 h-3 text-slate-400" />
+                        <span>{fac.address}</span>
+                      </p>
+                    </div>
                   </div>
-                );
-              })}
+
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded-md">
+                      {fac.distance_km} km
+                    </span>
+                    <a
+                      href={`https://maps.google.com/?q=${fac.latitude},${fac.longitude}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-2.5 py-1 rounded-lg bg-[#0072CE] text-white font-bold text-[10px] flex items-center gap-1"
+                    >
+                      <Navigation className="w-3 h-3" />
+                      <span>Directions</span>
+                    </a>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         )}
 
-        {/* ================= SCREEN 4: CREATE NEW COMPLAINT (Exact match to 4th screenshot) ================= */}
+        {/* ================= 3. CREATE NEW COMPLAINT SCREEN ================= */}
         {activeTab === "report" && (
           <div className="space-y-3.5 animate-in fade-in duration-200">
-            {/* Header with back button */}
             <div className="flex items-center justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
               <div className="flex items-center gap-2">
                 <button
@@ -977,7 +1045,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                 </h3>
               </div>
               <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                MCD Form
+                MCD 311 Form
               </span>
             </div>
 
@@ -1016,14 +1084,13 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
               </div>
             ) : (
               <form onSubmit={handleFormSubmit} className="space-y-3.5">
-                {/* 1. Large Photo Upload Box (Matching 4th screenshot) */}
+                {/* Photo Upload Box */}
                 <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
                   <span className="text-xs font-bold text-slate-700 block">
                     Upload Incident Photos (Up to 3)
                   </span>
 
-                  {/* Big Picture placeholder box like MCD 311 */}
-                  <div className="w-full h-44 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center p-3 relative overflow-hidden group">
+                  <div className="w-full h-44 rounded-2xl bg-slate-100 border-2 border-dashed border-slate-300 flex flex-col items-center justify-center p-3 relative overflow-hidden">
                     {photos.length > 0 ? (
                       <div className="grid grid-cols-3 gap-2 w-full h-full">
                         {photos.map((item, idx) => (
@@ -1054,7 +1121,6 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                     )}
                   </div>
 
-                  {/* Camera & Gallery Action Buttons */}
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -1094,7 +1160,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                   </div>
                 </div>
 
-                {/* 2. Select Category Dropdown (Matching 4th screenshot) */}
+                {/* Select Category */}
                 <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
                   <label className="text-xs font-bold text-slate-700 block">
                     Select Category *
@@ -1114,7 +1180,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                   </select>
                 </div>
 
-                {/* 3. Complaint Address & Live GPS */}
+                {/* Complaint Address & Live GPS */}
                 <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-slate-700">
@@ -1140,7 +1206,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                     className="w-full text-xs p-3 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-[#0072CE] focus:outline-hidden"
                   />
 
-                  {/* Embedded Location Map Preview Box (Screen 4 map preview) */}
+                  {/* Embedded Location Map Preview Box */}
                   <div className="w-full h-32 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden relative flex items-center justify-center">
                     <iframe
                       title="Delhi Map Preview"
@@ -1159,7 +1225,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                   </div>
                 </div>
 
-                {/* 4. Description */}
+                {/* Description */}
                 <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="text-xs font-bold text-slate-700">
@@ -1203,7 +1269,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
           </div>
         )}
 
-        {/* ================= MY TICKETS TAB ================= */}
+        {/* ================= 4. MY COMPLAINTS TAB ================= */}
         {activeTab === "my_tickets" && (
           <div className="space-y-3 animate-in fade-in duration-200">
             <div className="flex items-center justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
@@ -1215,7 +1281,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                   <ArrowLeft className="w-4 h-4 text-[#0072CE]" />
                 </button>
                 <h3 className="text-sm font-black text-slate-800">
-                  My Complaints
+                  My Complaints (Profile)
                 </h3>
               </div>
               <select
@@ -1270,7 +1336,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
           </div>
         )}
 
-        {/* ================= NOTIFICATIONS TAB ================= */}
+        {/* ================= 5. NOTIFICATIONS TAB ================= */}
         {activeTab === "notifications" && (
           <div className="space-y-3 animate-in fade-in duration-200">
             <div className="flex items-center justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
@@ -1282,7 +1348,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                   <ArrowLeft className="w-4 h-4 text-[#0072CE]" />
                 </button>
                 <h3 className="text-sm font-black text-slate-800">
-                  Notifications
+                  Notification Center
                 </h3>
               </div>
             </div>
@@ -1319,8 +1385,8 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
           </div>
         )}
 
-        {/* ================= WARD INFO TAB ================= */}
-        {activeTab === "ward" && (
+        {/* ================= 6. WARD & OTHER MENU ================= */}
+        {(activeTab === "ward" || activeTab === "other") && (
           <div className="space-y-3 animate-in fade-in duration-200">
             <div className="flex items-center justify-between bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
               <div className="flex items-center gap-2">
@@ -1331,7 +1397,7 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
                   <ArrowLeft className="w-4 h-4 text-[#0072CE]" />
                 </button>
                 <h3 className="text-sm font-black text-slate-800">
-                  MCD Ward Directory
+                  MCD Ward Directory & Portals
                 </h3>
               </div>
             </div>
@@ -1492,34 +1558,34 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
         </div>
       )}
 
-      {/* ================= BOTTOM NAVIGATION BAR (Exact Replication of MCD 311 App Bar) ================= */}
-      <div className="fixed bottom-0 inset-x-0 bg-[#0072CE] text-white z-40 px-4 py-2 flex items-center justify-between shadow-lg border-t border-[#005bb5]">
+      {/* ================= BOTTOM NAVIGATION BAR (Exact match to real app screenshots) ================= */}
+      <div className="fixed bottom-0 inset-x-0 bg-[#0072CE] text-white z-40 px-3 py-2 flex items-center justify-around shadow-lg border-t border-[#005bb5]">
         {/* 1. Home */}
         <button
           onClick={() => setActiveTab("home")}
           className={`flex flex-col items-center gap-0.5 text-[10px] font-bold transition-all ${
-            activeTab === "home" ? "text-amber-300 scale-105" : "text-blue-100 hover:text-white"
+            activeTab === "home" ? "text-amber-300 font-extrabold" : "text-blue-100 hover:text-white"
           }`}
         >
           <Building className="w-4 h-4" />
           <span>Home</span>
         </button>
 
-        {/* 2. Notifications */}
+        {/* 2. Notification */}
         <button
           onClick={() => setActiveTab("notifications")}
           className={`flex flex-col items-center gap-0.5 text-[10px] font-bold transition-all relative ${
-            activeTab === "notifications" ? "text-amber-300 scale-105" : "text-blue-100 hover:text-white"
+            activeTab === "notifications" ? "text-amber-300 font-extrabold" : "text-blue-100 hover:text-white"
           }`}
         >
           <Bell className="w-4 h-4" />
           {unreadNotifsCount > 0 && (
-            <span className="absolute -top-1 right-1 w-2 h-2 bg-amber-400 rounded-full" />
+            <span className="absolute -top-1 right-2 w-2 h-2 bg-amber-400 rounded-full" />
           )}
-          <span>Alerts</span>
+          <span>Notification</span>
         </button>
 
-        {/* 3. Center Floating Report (+) Button (Screenshot style) */}
+        {/* 3. Center Raised Plus (+) Button */}
         <div className="-mt-6">
           <button
             onClick={() => {
@@ -1533,26 +1599,26 @@ export const CitizenView: React.FC<CitizenViewProps> = ({
           </button>
         </div>
 
-        {/* 4. My Complaints */}
+        {/* 4. User Profile */}
         <button
           onClick={() => setActiveTab("my_tickets")}
           className={`flex flex-col items-center gap-0.5 text-[10px] font-bold transition-all ${
-            activeTab === "my_tickets" ? "text-amber-300 scale-105" : "text-blue-100 hover:text-white"
+            activeTab === "my_tickets" ? "text-amber-300 font-extrabold" : "text-blue-100 hover:text-white"
           }`}
         >
-          <Clock className="w-4 h-4" />
-          <span>Profile</span>
+          <User className="w-4 h-4" />
+          <span>User Profile</span>
         </button>
 
-        {/* 5. What's Near Me */}
+        {/* 5. Other */}
         <button
-          onClick={() => setActiveTab("near_me")}
+          onClick={() => setActiveTab("other")}
           className={`flex flex-col items-center gap-0.5 text-[10px] font-bold transition-all ${
-            activeTab === "near_me" ? "text-amber-300 scale-105" : "text-blue-100 hover:text-white"
+            activeTab === "other" ? "text-amber-300 font-extrabold" : "text-blue-100 hover:text-white"
           }`}
         >
-          <Compass className="w-4 h-4" />
-          <span>Near Me</span>
+          <Menu className="w-4 h-4" />
+          <span>Other</span>
         </button>
       </div>
     </div>
