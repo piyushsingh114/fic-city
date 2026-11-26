@@ -1,5 +1,5 @@
 import React from "react";
-import logoSvg from "../assets/logo.svg";
+import mcdLogo from "../assets/mcd_logo.jpg";
 
 interface LogoProps {
   className?: string;
@@ -15,10 +15,10 @@ export const Logo: React.FC<LogoProps> = ({
   textClassName = ""
 }) => {
   const sizeMap = {
-    sm: "w-7 h-7",
-    md: "w-10 h-10",
-    lg: "w-14 h-14",
-    xl: "w-20 h-20"
+    sm: "w-8 h-8",
+    md: "w-11 h-11",
+    lg: "w-16 h-16",
+    xl: "w-24 h-24"
   };
 
   const textMap = {
@@ -31,24 +31,24 @@ export const Logo: React.FC<LogoProps> = ({
   return (
     <div className={`flex items-center gap-2.5 select-none ${className}`}>
       <img
-        src={logoSvg}
-        alt="Fic City Logo"
-        className={`${sizeMap[size]} object-contain drop-shadow-sm rounded-xl transition-transform hover:scale-105`}
+        src={mcdLogo}
+        alt="MCD 311 Official Logo"
+        className={`${sizeMap[size]} object-contain drop-shadow-md rounded-full bg-white p-0.5 border border-amber-300 transition-transform hover:scale-105`}
       />
       {showText && (
         <div className="flex flex-col">
           <div className="flex items-center gap-1.5 leading-none">
             <span
-              className={`font-black tracking-tight text-slate-900 dark:text-white ${textMap[size]} ${textClassName}`}
+              className={`font-black tracking-tight text-[#0B4F8A] dark:text-white ${textMap[size]} ${textClassName}`}
             >
-              FIC <span className="text-emerald-600 dark:text-emerald-400">CITY</span>
+              MCD <span className="text-amber-500">311</span>
             </span>
-            <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
-              Civic 311
+            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-[#0B4F8A] text-white border border-blue-400">
+              FIC CITY
             </span>
           </div>
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium tracking-tight mt-0.5">
-            Civic Grievance Redressal
+          <span className="text-[10px] text-slate-600 dark:text-slate-300 font-bold tracking-tight mt-0.5">
+            दिल्ली नगर निगम • Municipal Corporation of Delhi
           </span>
         </div>
       )}
