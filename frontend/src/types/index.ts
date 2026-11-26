@@ -58,6 +58,7 @@ export interface ComplaintMedia {
   type: 'PHOTO' | 'VIDEO' | 'AUDIO';
   url: string;
   uploaded_at: string;
+  is_live_verified?: boolean;
 }
 
 export interface TimelineEntry {
@@ -139,4 +140,30 @@ export interface AdminStats {
   citizenSatisfactionScore: number;
   categoryCounts: Record<string, number>;
   wardCounts: Record<string, number>;
+}
+
+export type FacilityType = 'POLICE' | 'HOSPITAL' | 'SCHOOL' | 'TOILET' | 'ATM' | 'PARK';
+
+export interface Facility {
+  id: string;
+  type: FacilityType;
+  name_en: string;
+  name_hi: string;
+  address: string;
+  distance_km: number;
+  latitude: number;
+  longitude: number;
+  phone?: string;
+  timings?: string;
+}
+
+export interface CivicNotification {
+  id: string;
+  complaint_id: string;
+  complaint_number: string;
+  title: string;
+  message: string;
+  type: 'STATUS_CHANGE' | 'ESCALATION' | 'BROADCAST';
+  timestamp: string;
+  is_read: boolean;
 }

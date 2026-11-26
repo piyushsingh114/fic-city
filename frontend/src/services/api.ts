@@ -1,4 +1,4 @@
-import { Complaint, Category, Ward, Announcement, AdminStats, User } from "../types";
+import { Complaint, Category, Ward, Announcement, AdminStats, User, Facility, CivicNotification } from "../types";
 import { clientDb } from "./clientDb";
 
 const API_BASE = "/api";
@@ -102,16 +102,17 @@ export async function updateComplaintStatus(
   status: string,
   remarks: string,
   officer_id?: string,
-  proof_media_url?: string
+  proof_media_url?: string,
+  rejection_reason?: string
 ): Promise<Complaint> {
   return safeFetch(
     `${API_BASE}/complaints/${id}/status`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status, remarks, officer_id, proof_media_url })
+      body: JSON.stringify({ status, remarks, officer_id, proof_media_url, rejection_reason })
     },
-    () => clientDb.updateComplaintStatus(id, status as any, remarks, officer_id, proof_media_url)
+    () => clientDb.updateComplaintStatus(id, status as any, remarks, officer_id, proof_media_url, rejection_reason)
   );
 }
 
@@ -242,4 +243,32 @@ export async function fetchOfficers(): Promise<User[]> {
     undefined,
     () => clientDb.getOfficers()
   );
+}
+
+export async function fetchFacilities(type?: string): Promise<Facility[]> {
+  return safeFetch(
+    `${API_BASE}/facilities${type ? `?type=${type}` : ''}`,
+    undefined,
+    () => clientDb.getFacilities(type)
+  );
+}
+
+export async function fetchNotifications(): Promise<CivicNotification[]> {
+  return safeFetch(
+    `${API_BASE}/notifications`,
+    undefined,
+    () => clientDb.getNotifications()
+  );
+}
+
+export async function markNotificationRead(id: string): Promise<void> {
+  clientDb.markNotificationRead(id);
+}
+
+export async function toggleFollowComplaint(id: string): Promise<boolean> {
+  return clientDb.toggleFollowComplaint(id);
+}
+
+export async function checkNearbyDuplicates(lat: number, lng: number, categoryId?: string, radiusMeters = 50): Promise<Complaint[]> {
+  return clientDb.findDuplicatesNearby(lat, lng, categoryId, radiusMeters);
 }

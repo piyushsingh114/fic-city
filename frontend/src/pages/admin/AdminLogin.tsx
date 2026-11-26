@@ -50,12 +50,12 @@ export const AdminLogin: React.FC = () => {
   };
 
   const fillSuperAdminDemo = () => {
-    setEmployeeId("MCD-ADMIN-001");
+    setEmployeeId("FC-ADMIN-001");
     setPassword("Admin@123");
   };
 
   const fillJeDemo = () => {
-    setEmployeeId("MCD-SAN-1044");
+    setEmployeeId("FC-SAN-1044");
     setPassword("Officer@123");
   };
 
@@ -93,7 +93,7 @@ export const AdminLogin: React.FC = () => {
                 required
                 value={employeeId}
                 onChange={(e) => setEmployeeId(e.target.value)}
-                placeholder="e.g. MCD-ADMIN-001 or JE-SAN-1044"
+                placeholder="e.g. FC-ADMIN-001 or FC-SAN-1044"
                 className="w-full text-xs pl-10 pr-3 py-3 rounded-xl border border-slate-600 bg-slate-900 text-white focus:ring-2 focus:ring-indigo-500 focus:outline-hidden font-mono uppercase"
               />
             </div>
@@ -138,7 +138,7 @@ export const AdminLogin: React.FC = () => {
               className="p-2 rounded-xl bg-slate-700/50 hover:bg-slate-700 border border-slate-600 text-left text-xs transition-colors"
             >
               <span className="font-bold text-indigo-400 block text-[11px]">Super Admin</span>
-              <span className="text-[10px] text-slate-300 font-mono">MCD-ADMIN-001</span>
+              <span className="text-[10px] text-slate-300 font-mono">FC-ADMIN-001</span>
             </button>
             <button
               type="button"
@@ -146,7 +146,7 @@ export const AdminLogin: React.FC = () => {
               className="p-2 rounded-xl bg-slate-700/50 hover:bg-slate-700 border border-slate-600 text-left text-xs transition-colors"
             >
               <span className="font-bold text-emerald-400 block text-[11px]">Junior Engineer</span>
-              <span className="text-[10px] text-slate-300 font-mono">MCD-SAN-1044</span>
+              <span className="text-[10px] text-slate-300 font-mono">FC-SAN-1044</span>
             </button>
           </div>
         </div>

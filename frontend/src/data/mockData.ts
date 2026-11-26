@@ -1,4 +1,4 @@
-import { Category, Ward, Complaint, Announcement, User } from "../types";
+import { Category, Ward, Complaint, Announcement, User, Facility, CivicNotification } from "../types";
 
 export const initialCategories: Category[] = [
   {
@@ -8,7 +8,7 @@ export const initialCategories: Category[] = [
     name_en: "Garbage & Sanitation",
     name_hi: "कचरा और स्वच्छता",
     icon: "Trash2",
-    default_sla_hours: 24,
+    default_sla_hours: 12,
     subcategories: [
       { id: "sub-1-1", name_en: "Garbage Dump Overflow (Dhalao)", name_hi: "कचरा ढलाव ओवरफ्लो", sla_hours: 12, priority: "HIGH" },
       { id: "sub-1-2", name_en: "Street Sweeping Not Done", name_hi: "सड़क की सफाई नहीं हुई", sla_hours: 24, priority: "MEDIUM" },
@@ -66,7 +66,7 @@ export const initialCategories: Category[] = [
     name_en: "Water Logging",
     name_hi: "जल भराव",
     icon: "CloudRain",
-    default_sla_hours: 12,
+    default_sla_hours: 6,
     subcategories: [
       { id: "sub-5-1", name_en: "Monsoon Waterlogging on Main Road", name_hi: "मुख्य सड़क पर जलभराव", sla_hours: 6, priority: "HIGH" },
       { id: "sub-5-2", name_en: "Residential Colony Water Accumulation", name_hi: "कॉलोनी में पानी भरा होना", sla_hours: 12, priority: "MEDIUM" }
@@ -161,6 +161,20 @@ export const initialCategories: Category[] = [
     default_sla_hours: 72,
     subcategories: [
       { id: "sub-12-1", name_en: "General Civic Grievance", name_hi: "सामान्य नागरिक शिकायत", sla_hours: 72, priority: "LOW" }
+    ]
+  },
+  {
+    id: "cat-13",
+    department_id: "dept-9",
+    code: "AIR_POLLUTION",
+    name_en: "Air Pollution & Dust Control",
+    name_hi: "वायु प्रदूषण एवं धूल नियंत्रण",
+    icon: "Wind",
+    default_sla_hours: 12,
+    subcategories: [
+      { id: "sub-13-1", name_en: "Open Garbage or Leaves Burning", name_hi: "खुले में कचरा या पत्ते जलाना", sla_hours: 4, priority: "CRITICAL" },
+      { id: "sub-13-2", name_en: "Uncovered Construction & Dust Pollution", name_hi: "धूल प्रदूषण एवं खुली निर्माण सामग्री", sla_hours: 12, priority: "HIGH" },
+      { id: "sub-13-3", name_en: "Industrial Emissions & Illegal Units", name_hi: "औद्योगिक धुआं उत्सर्जन", sla_hours: 24, priority: "HIGH" }
     ]
   }
 ];
@@ -466,24 +480,131 @@ export const initialOfficers: User[] = [
     id: "user-off-1",
     phone_number: "9876543211",
     full_name: "Rajesh Verma",
-    email: "rajesh.verma@mcd.gov.in",
+    email: "rajesh.verma@ficcity.org",
     role: "FIELD_OFFICER",
     designation: "Junior Engineer - Sanitation",
     department_id: "dept-1",
     ward_id: "ward-64",
-    employee_id: "MCD-SAN-1044",
+    employee_id: "FC-SAN-1044",
     preferred_language: "en"
   },
   {
     id: "user-off-2",
     phone_number: "9876543212",
     full_name: "Suresh Yadav",
-    email: "suresh.yadav@mcd.gov.in",
+    email: "suresh.yadav@ficcity.org",
     role: "FIELD_OFFICER",
     designation: "Assistant Engineer - PWD Roads",
     department_id: "dept-2",
     ward_id: "ward-23",
-    employee_id: "MCD-PWD-0892",
+    employee_id: "FC-PWD-0892",
     preferred_language: "en"
+  }
+];
+
+export const initialFacilities: Facility[] = [
+  {
+    id: "fac-1",
+    type: "POLICE",
+    name_en: "Karol Bagh Police Station",
+    name_hi: "करोल बाग पुलिस थाना",
+    address: "DB Gupta Road, Near Karol Bagh Metro Station, Delhi - 110005",
+    distance_km: 0.4,
+    latitude: 28.6525,
+    longitude: 77.1912,
+    phone: "011-28723222",
+    timings: "24x7 Open"
+  },
+  {
+    id: "fac-2",
+    type: "HOSPITAL",
+    name_en: "Sir Ganga Ram Hospital",
+    name_hi: "सर गंगा राम अस्पताल",
+    address: "Rajinder Nagar, New Delhi - 110060",
+    distance_km: 1.2,
+    latitude: 28.6385,
+    longitude: 77.1895,
+    phone: "011-25750000",
+    timings: "24x7 Emergency"
+  },
+  {
+    id: "fac-3",
+    type: "TOILET",
+    name_en: "Public Community Toilet (Sulabh)",
+    name_hi: "सार्वजनिक सामुदायिक शौचालय (सुलभ)",
+    address: "Ajmal Khan Park Road, Karol Bagh, Delhi",
+    distance_km: 0.3,
+    latitude: 28.6532,
+    longitude: 77.1930,
+    phone: "155304",
+    timings: "5:00 AM - 11:00 PM"
+  },
+  {
+    id: "fac-4",
+    type: "PARK",
+    name_en: "Ajmal Khan Park",
+    name_hi: "अजमल खान पार्क",
+    address: "Subhash Nagar Road, Karol Bagh, Delhi",
+    distance_km: 0.6,
+    latitude: 28.6548,
+    longitude: 77.1955,
+    phone: "011-28751234",
+    timings: "5:00 AM - 8:00 PM"
+  },
+  {
+    id: "fac-5",
+    type: "ATM",
+    name_en: "State Bank of India (SBI ATM)",
+    name_hi: "भारतीय स्टेट बैंक (एसबीआई एटीएम)",
+    address: "Pusa Road, Near Metro Pillar 140, Karol Bagh",
+    distance_km: 0.2,
+    latitude: 28.6510,
+    longitude: 77.1901,
+    timings: "24 Hours"
+  },
+  {
+    id: "fac-6",
+    type: "SCHOOL",
+    name_en: "Government Boys Senior Secondary School",
+    name_hi: "राजकीय सर्वोदय बाल विद्यालय",
+    address: "Block 10, Karol Bagh, New Delhi",
+    distance_km: 0.8,
+    latitude: 28.6560,
+    longitude: 77.1880,
+    phone: "011-28721100",
+    timings: "7:00 AM - 2:00 PM"
+  }
+];
+
+export const initialNotifications: CivicNotification[] = [
+  {
+    id: "notif-1",
+    complaint_id: "comp-101",
+    complaint_number: "FC-2026-000101",
+    title: "Complaint Assigned to Field Officer",
+    message: "Your complaint regarding garbage overflow has been assigned to Junior Engineer Rajesh Verma (FC-SAN-1044).",
+    type: "STATUS_CHANGE",
+    timestamp: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
+    is_read: false
+  },
+  {
+    id: "notif-2",
+    complaint_id: "comp-102",
+    complaint_number: "FC-2026-000102",
+    title: "Issue Resolved with Photo Proof",
+    message: "Pothole repair at Rohini Sector 7 has been marked RESOLVED. Please review the 'After' photo and share your rating.",
+    type: "STATUS_CHANGE",
+    timestamp: new Date(Date.now() - 1000 * 60 * 180).toISOString(),
+    is_read: false
+  },
+  {
+    id: "notif-3",
+    complaint_id: "ann-1",
+    complaint_number: "FC-ALERT-01",
+    title: "Municipal Fogging Drive Alert",
+    message: "Intensive Dengue Fogging Drive scheduled across Ward 64 blocks 1 to 8 this Sunday morning.",
+    type: "BROADCAST",
+    timestamp: new Date(Date.now() - 1000 * 60 * 360).toISOString(),
+    is_read: true
   }
 ];

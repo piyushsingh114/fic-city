@@ -233,7 +233,7 @@ export const AdminView: React.FC = () => {
                     <MapPin className="w-4 h-4 text-sky-600" />
                     <div>
                       <p className="text-xs font-bold text-slate-900">{wardName}</p>
-                      <span className="text-[10px] text-slate-500">MCD Ward Jurisdiction</span>
+                      <span className="text-[10px] text-slate-500">Delhi Ward Jurisdiction</span>
                     </div>
                   </div>
                   <span className="font-mono text-xs font-black bg-white px-2.5 py-1 rounded-xl border border-slate-200 text-sky-800">
@@ -444,6 +444,13 @@ export const AdminView: React.FC = () => {
             </tbody>
           </table>
         </div>
+      </div>
+
+      {/* Mandatory Disclaimer */}
+      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">
+        <p>
+          ⚖️ <strong>Independent civic resolution project</strong>, not affiliated with MCD or the Government of Delhi.
+        </p>
       </div>
     </div>
   );

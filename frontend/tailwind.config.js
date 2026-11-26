@@ -26,6 +26,14 @@ export default {
           700: '#075985',
           800: '#0c4a6e',
           900: '#082f49'
+        },
+        delhi: {
+          blue: '#0B4F8A',
+          darkblue: '#083B68',
+          lightblue: '#EBF3FA',
+          saffron: '#FF9933',
+          green: '#138808',
+          bg: '#F1F5F9'
         }
       }
     }

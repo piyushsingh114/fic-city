@@ -43,8 +43,8 @@ export const Logo: React.FC<LogoProps> = ({
             >
               FIC <span className="text-emerald-600 dark:text-emerald-400">CITY</span>
             </span>
-            <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40">
-              MCD 311
+            <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
+              Civic 311
             </span>
           </div>
           <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium tracking-tight mt-0.5">
